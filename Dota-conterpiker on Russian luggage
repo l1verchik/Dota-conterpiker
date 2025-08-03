@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dota 2 Counter Picker</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #0e141b;
+    color: #ddd;
+    margin: 0;
+    padding: 0;
+  }
+  h1 {
+    text-align: center;
+    margin: 20px 0;
+    color: #ffcc00;
+  }
+  .search {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .search input {
+    padding: 8px;
+    width: 250px;
+    border-radius: 5px;
+    border: none;
+    outline: none;
+  }
+  .heroes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .hero {
+    width: 64px;
+    height: 64px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.2s, border 0.2s;
+  }
+  .hero:hover {
+    transform: scale(1.05);
+    border: 2px solid #ffcc00;
+  }
+  .hero.selected {
+    border: 2px solid red;
+  }
+  .results {
+    margin: 20px auto;
+    background: rgba(255,255,255,0.05);
+    padding: 10px;
+    border-radius: 6px;
+    width: 90%;
+    max-width: 800px;
+  }
+  .counter-hero {
+    display: inline-block;
+    margin: 5px;
+    text-align: center;
+    font-size: 12px;
+    width: 70px;
+  }
+  .counter-hero img {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    display: block;
+    margin: auto;
+  }
+</style>
+</head>
+<body>
+<h1>Dota 2 Counter Picker</h1>
+<div class="search">
+  <input type="text" id="searchBox" placeholder="Поиск героя..." onkeyup="filterHeroes()">
+</div>
+<p style="text-align:center">Выбери героев противника:</p>
+<div class="heroes" id="enemyHeroes"></div>
+<div class="results">
+  <h2>Рекомендованные контрпики:</h2>
+  <div id="counterList"></div>
+</div>
+
+<script>
+const heroesData = [
+  { name: "antimage", counters: ["huskar", "meepo", "axe"] },
+  { name: "axe", counters: ["viper", "necrophos", "phantom_lancer"] },
+  { name: "bane", counters: ["juggernaut", "slark", "lone_druid"] },
+  { name: "bloodseeker", counters: ["phantom_lancer", "spirit_breaker", "riki"] },
+  { name: "crystal_maiden", counters: ["nyx_assassin", "juggernaut", "phantom_assassin"] },
+  { name: "drow_ranger", counters: ["phantom_assassin", "slark", "spectre"] },
+  { name: "earthshaker", counters: ["silencer", "nyx_assassin", "rubick"] },
+  { name: "juggernaut", counters: ["axe", "omniknight", "shadow_shaman"] },
+  { name: "phantom_assassin", counters: ["axe", "bloodseeker", "legion_commander"] },
+  { name: "phantom_lancer", counters: ["earthshaker", "axe", "ember_spirit"] },
+  { name: "storm_spirit", counters: ["silencer", "lion", "nyx_assassin"] },
+  { name: "invoker", counters: ["nyx_assassin", "pugna", "clockwerk"] },
+  { name: "shadow_fiend", counters: ["nyx_assassin", "clockwerk", "viper"] },
+  { name: "medusa", counters: ["antimage", "nyx_assassin", "slark"] },
+  { name: "spectre", counters: ["necrophos", "axe", "bristleback"] },
+  { name: "tinker", counters: ["clockwerk", "storm_spirit", "spectre"] },
+  { name: "viper", counters: ["sniper", "templar_assassin", "lina"] },
+  { name: "sniper", counters: ["phantom_assassin", "clockwerk", "slark"] },
+  { name: "slark", counters: ["legion_commander", "axe", "bloodseeker"] },
+  { name: "lina", counters: ["nyx_assassin", "phantom_lancer", "juggernaut"] },
+  { name: "legion_commander", counters: ["viper", "axe", "phantom_lancer"] },
+  { name: "silencer", counters: ["juggernaut", "phantom_assassin", "storm_spirit"] }
+  // ... сюда можно добавить остальных героев по аналогии
+];
+
+let selectedEnemies = [];
+const enemyHeroesDiv = document.getElementById("enemyHeroes");
+const counterList = document.getElementById("counterList");
+
+function renderHeroes(filter="") {
+  enemyHeroesDiv.innerHTML = "";
+  heroesData.forEach(hero => {
+    if (hero.name.includes(filter.toLowerCase())) {
+      const img = document.createElement("img");
+      img.src = `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${hero.name}.png`;
+      img.className = "hero";
+      img.title = hero.name.replace(/_/g, " ");
+      img.onclick = () => toggleEnemy(hero.name, img);
+      enemyHeroesDiv.appendChild(img);
+    }
+  });
+}
+
+function toggleEnemy(heroName, element) {
+  if (selectedEnemies.includes(heroName)) {
+    selectedEnemies = selectedEnemies.filter(h => h !== heroName);
+    element.classList.remove("selected");
+  } else {
+    selectedEnemies.push(heroName);
+    element.classList.add("selected");
+  }
+  showCounters();
+}
+
+function showCounters() {
+  let suggested = new Set();
+  selectedEnemies.forEach(enemy => {
+    const hero = heroesData.find(h => h.name === enemy);
+    hero?.counters.forEach(counter => suggested.add(counter));
+  });
+  counterList.innerHTML = "";
+  suggested.forEach(counterHero => {
+    const div = document.createElement("div");
+    div.className = "counter-hero";
+    div.innerHTML = `<img src='https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${counterHero}.png'><span>${counterHero.replace(/_/g, " ")}</span>`;
+    counterList.appendChild(div);
+  });
+}
+
+function filterHeroes() {
+  const value = document.getElementById("searchBox").value;
+  renderHeroes(value);
+}
+
+renderHeroes();
+</script>
+</body>
+</html>
